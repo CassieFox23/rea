@@ -599,6 +599,12 @@ export const createGhidraProviderClient = (input: {
           "Static DOS analysis does not emulate BIOS, DOS interrupts, device ports, or self-modifying unpacking code. Packed targets require a separately identified unpacked artifact for original-program analysis; appended overlays are not the initialized load module.",
         ]
       : []),
+    ...(target.format === "ne"
+      ? [
+          "NE uses Ghidra's New Executable loader and 16-bit x86 protected mode. Segment selectors and their load addresses are assigned by that loader; they are not the selectors a running Windows or OS/2 would hand out.",
+          "Static NE analysis does not emulate the Windows or OS/2 runtime, its imported API calls, or self-modifying code. The independent load-image verification that DOS MZ gets is not performed for NE.",
+        ]
+      : []),
     ...(target.format === "gamecube-dol"
       ? [
           "GameCube DOL analysis maps the header's text and data sections at their load addresses; file bytes outside those sections (the 256-byte header and any padding) are not mapped.",
@@ -696,6 +702,7 @@ export const createGhidraProviderClient = (input: {
         ? {}
         : { riscvCallingConvention }),
       ...(target.format === "dos-mz" ? { dosMz: true } : {}),
+      ...(target.format === "ne" ? { ne: true } : {}),
       ...(comSelection === undefined
         ? {}
         : { dosCom: { loader: comSelection.loader } }),
@@ -757,6 +764,12 @@ export const createGhidraProviderClient = (input: {
             expectedLanguageId: rawLanguage.languageId,
             expectedCompilerSpecId: rawLanguage.compilerSpecId,
           }),
+    ...(target.format === "ne"
+      ? {
+          expectedLanguageId: "x86:LE:16:Protected Mode",
+          expectedCompilerSpecId: "default",
+        }
+      : {}),
     ...(psp
       ? {
           expectedLanguageId: "Allegrex:LE:32:default",

@@ -79,6 +79,13 @@ const TARGETS: TargetFixtures = {
     architecture: "x86",
     availableArchitectures: ["x86"],
   },
+  ne: {
+    ...identity,
+    kind: "executable",
+    format: "ne",
+    architecture: "x86",
+    availableArchitectures: ["x86"],
+  },
   // A raw-only family: detected formats must not admit it.
   "raw-binary": {
     ...identity,

@@ -45,7 +45,7 @@ export const liveBinaryTargetSummaryVariants = [
   }),
   z.object({
     ...executable,
-    format: z.enum(["mach-o-universal", "pe", "dos-mz", "dos-com"]),
+    format: z.enum(["mach-o-universal", "pe", "dos-mz", "dos-com", "ne"]),
     architecture: headerArchitectureSchema,
   }),
   z.object({

@@ -84,6 +84,7 @@ export const ARTIFACT_FORMAT_IDS = [
   "pe",
   "dos-mz",
   "dos-com",
+  "ne",
   "raw-binary",
   "gamecube-dol",
   "hopper",

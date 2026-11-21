@@ -296,6 +296,54 @@ describe("Ghidra GameCube DOL loader", () => {
   });
 });
 
+describe("Ghidra NE loader", () => {
+  it("forces the NE loader and the protected-mode language for NE", () => {
+    const base = {
+      projectRoot: "/tmp/project",
+      targetPath: "/tmp/target",
+      bridgeScriptPath: "/package/bridge/ReaGhidraBridge.java",
+      descriptorPath: "/tmp/session.json",
+      ghidraLogPath: "/tmp/ghidra.log",
+      scriptLogPath: "/tmp/script.log",
+    };
+    const arguments_ = ghidraHeadlessArguments({ ...base, ne: true });
+    expectOptions(arguments_, [
+      ["-loader", "NeLoader"],
+      ["-processor", "x86:LE:16:Protected Mode"],
+      ["-cspec", "default"],
+    ]);
+    expect(arguments_).toContain("-readOnly");
+    expect(arguments_).toContain("-deleteProject");
+    expect(arguments_).not.toContain("MzLoader");
+    expect(arguments_).not.toContain("-loader-baseAddr");
+    expect(
+      arguments_.some((value) => value.endsWith("ReaGhidraPrepareCom.java")),
+    ).toBe(false);
+    for (const conflict of [
+      { psp: true as const },
+      { mipsSoftFloat: true as const },
+      { dosMz: true as const },
+      { dosCom: { loader: "ComLoader" as const } },
+      { languageOverride: { languageId: "x86:LE:32:default" } },
+      {
+        rawBinary: {
+          languageId: "x86:LE:32:default",
+          compilerSpecId: "default",
+          baseAddr: "0x1000",
+        },
+      },
+    ])
+      expect(() =>
+        ghidraHeadlessArguments({ ...base, ne: true, ...conflict }),
+      ).toThrow(
+        expect.objectContaining({
+          _tag: "GhidraAdmissionError",
+          code: "ne_import_scope",
+        }),
+      );
+  });
+});
+
 describe("Ghidra headless launcher", () => {
   it("forces the admitted real-mode language and loader for DOS MZ", () => {
     const arguments_ = ghidraHeadlessArguments({
@@ -749,6 +797,7 @@ describe("Ghidra existing project", () => {
   it.each([
     [{ dosMz: true as const }, "existing_project_dos"],
     [{ dosCom: { loader: "ComLoader" } as const }, "existing_project_dos"],
+    [{ ne: true as const }, "existing_project_ne"],
     [
       {
         rawBinary: {

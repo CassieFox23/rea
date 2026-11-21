@@ -242,6 +242,8 @@ export interface GhidraHeadlessLauncherOptions {
   readonly dosMz?: true;
   /** DOS COM import selected from the committed analysis profile. */
   readonly dosCom?: { readonly loader: "ComLoader" | "BinaryLoader" };
+  /** Select the admitted 16-bit protected-mode NE import. */
+  readonly ne?: true;
   readonly rawBinary?: {
     readonly languageId: string;
     readonly compilerSpecId: string;
@@ -457,6 +459,7 @@ export class GhidraHeadlessLauncher implements GhidraLauncher {
         ...(this.options.dosMz === undefined
           ? {}
           : { dosMz: this.options.dosMz }),
+        ...(this.options.ne === undefined ? {} : { ne: this.options.ne }),
         ...(this.options.rawBinary === undefined
           ? {}
           : { rawBinary: this.options.rawBinary }),
@@ -801,6 +804,8 @@ export interface GhidraHeadlessArgumentOptions {
   readonly riscvCallingConvention?: GhidraRiscvCallingConvention;
   readonly dosMz?: true;
   readonly dosCom?: { readonly loader: "ComLoader" | "BinaryLoader" };
+  /** Select the admitted 16-bit protected-mode NE import. */
+  readonly ne?: true;
   readonly rawBinary?: {
     readonly languageId: string;
     readonly compilerSpecId: string;
@@ -827,6 +832,7 @@ type ExistingProjectOptions = Pick<
   | "psp"
   | "dosMz"
   | "dosCom"
+  | "ne"
   | "rawBinary"
   | "languageOverride"
   | "mipsSoftFloat"
@@ -854,6 +860,8 @@ const validateExistingProjectOptions = (
       throw new GhidraAdmissionError("existing_project_psp");
     if (options.dosMz === true || options.dosCom !== undefined)
       throw new GhidraAdmissionError("existing_project_dos");
+    if (options.ne === true)
+      throw new GhidraAdmissionError("existing_project_ne");
     if (rawBinary !== undefined)
       throw new GhidraAdmissionError("existing_project_raw_binary");
     if (override !== undefined)
@@ -939,6 +947,16 @@ export const ghidraHeadlessArguments = (
   )
     throw new GhidraAdmissionError("raw_binary_dos");
   if (
+    options.ne === true &&
+    (options.psp === true ||
+      options.mipsSoftFloat === true ||
+      options.dosMz === true ||
+      options.dosCom !== undefined ||
+      override !== undefined ||
+      rawBinary !== undefined)
+  )
+    throw new GhidraAdmissionError("ne_import_scope");
+  if (
     options.elfImageBase !== undefined &&
     (gamecubeDol !== undefined ||
       options.psp === true ||
@@ -997,45 +1015,54 @@ export const ghidraHeadlessArguments = (
                     "-cspec",
                     "default",
                   ]
-                : rawBinary === undefined
-                  ? options.psp === true
-                    ? [
-                        "-loader",
-                        "PspElfLoader",
-                        "-processor",
-                        "Allegrex:LE:32:default",
-                        "-cspec",
-                        "default",
-                      ]
-                    : [
-                        ...(options.elfImageBase === undefined
-                          ? []
-                          : [
-                              "-loader",
-                              "ElfLoader",
-                              "-loader-imagebase",
-                              options.elfImageBase,
-                            ]),
-                        ...(override === undefined
-                          ? []
-                          : [
-                              "-processor",
-                              override.languageId,
-                              ...(override.compilerSpecId === undefined
-                                ? []
-                                : ["-cspec", override.compilerSpecId]),
-                            ]),
-                      ]
-                  : [
+                : options.ne === true
+                  ? [
                       "-loader",
-                      "BinaryLoader",
-                      "-loader-baseAddr",
-                      rawBinary.baseAddr,
+                      "NeLoader",
                       "-processor",
-                      rawBinary.languageId,
+                      "x86:LE:16:Protected Mode",
                       "-cspec",
-                      rawBinary.compilerSpecId,
-                    ]),
+                      "default",
+                    ]
+                  : rawBinary === undefined
+                    ? options.psp === true
+                      ? [
+                          "-loader",
+                          "PspElfLoader",
+                          "-processor",
+                          "Allegrex:LE:32:default",
+                          "-cspec",
+                          "default",
+                        ]
+                      : [
+                          ...(options.elfImageBase === undefined
+                            ? []
+                            : [
+                                "-loader",
+                                "ElfLoader",
+                                "-loader-imagebase",
+                                options.elfImageBase,
+                              ]),
+                          ...(override === undefined
+                            ? []
+                            : [
+                                "-processor",
+                                override.languageId,
+                                ...(override.compilerSpecId === undefined
+                                  ? []
+                                  : ["-cspec", override.compilerSpecId]),
+                              ]),
+                        ]
+                    : [
+                        "-loader",
+                        "BinaryLoader",
+                        "-loader-baseAddr",
+                        rawBinary.baseAddr,
+                        "-processor",
+                        rawBinary.languageId,
+                        "-cspec",
+                        rawBinary.compilerSpecId,
+                      ]),
         ]
       : ["-process", existing.programName]),
     // An existing project opens with -noanalysis: its auto-analysis was paid

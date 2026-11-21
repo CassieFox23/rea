@@ -12,6 +12,7 @@ export const BINARY_TARGET_FORMAT_KINDS = {
   pe: "executable",
   "dos-mz": "executable",
   "dos-com": "executable",
+  ne: "executable",
   "raw-binary": "executable",
   "gamecube-dol": "executable",
   ...(Object.fromEntries(

@@ -114,6 +114,7 @@ import {
   claimsExecutableHeader,
   parseExecutableHeader,
   parseMzExecutableMetadata,
+  parseNeRecord,
   parsePeRecordFacts,
   peDebugDirectoryEntry,
   peCodeViewDirectoryEntries,
@@ -735,6 +736,7 @@ const detectArtifactFormat = async (
       | "pe"
       | "dos-mz"
       | "dos-com"
+      | "ne"
       | "raw-binary"
       | "gamecube-dol"
     >
@@ -872,6 +874,7 @@ const isArchiveFormat = (
     | "pe"
     | "dos-mz"
     | "dos-com"
+    | "ne"
     | "raw-binary"
     | "gamecube-dol"
   >,
@@ -1414,7 +1417,13 @@ const readPeMetadata = async (
   );
   if (windowsHeader.state !== "declared")
     return err("invalid Windows new-header signature in MZ image");
-  if (["NE", "LE", "LX"].includes(windowsHeader.signature))
+  if (windowsHeader.signature === "NE") {
+    const record = Buffer.alloc(64);
+    const recordRead = await handle.read(record, 0, record.length, offset);
+    throwIfTargetResolutionCancelled(signal);
+    return parseNeRecord(record.subarray(0, recordRead.bytesRead));
+  }
+  if (["LE", "LX"].includes(windowsHeader.signature))
     return err(`unsupported ${windowsHeader.signature} executable in MZ image`);
   const coff = readPeCoffHeader(fileHeader.subarray(4));
   if (!coff.ok) return err("invalid or truncated PE header");

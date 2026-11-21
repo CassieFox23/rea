@@ -389,6 +389,7 @@ const NON_ZIP_FORMATS = {
   pe: described("pe", plain),
   "dos-mz": described("dos-mz", plain),
   "dos-com": described("dos-com", plain),
+  ne: described("ne", plain),
   "raw-binary": described("raw-binary", plain),
   "gamecube-dol": described("gamecube-dol", plain),
   hopper: described("hopper", plain),
